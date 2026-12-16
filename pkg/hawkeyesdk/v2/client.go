@@ -73,6 +73,7 @@ type Client struct {
 	token              string
 	baseURL            string
 	httpClient         *http.Client
+	Users              *UsersService
 	Financials         *FinancialsService
 	Claims             *ClaimsService
 	InsuranceCompanies *InsuranceCompaniesService
@@ -122,6 +123,7 @@ func New(token string, options ...Option) (*Client, error) {
 	if cfg.admin {
 		client.baseURL = baseURL + "/admin"
 	}
+	client.Users = &UsersService{client: client}
 	client.Financials = &FinancialsService{client: client}
 	client.Claims = &ClaimsService{client: client}
 	client.InsuranceCompanies = &InsuranceCompaniesService{client: client}
