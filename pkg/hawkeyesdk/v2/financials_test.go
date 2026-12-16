@@ -114,6 +114,9 @@ func TestConstructionAndInjectedTransport(t *testing.T) {
 		{"QA admin", []hawkeye.Option{hawkeye.WithEnvironment(hawkeye.QA), hawkeye.WithAdminAccess(true)}, "https://qa.hawkeye.g2it.co/api/v2/admin/financials/1"},
 		{"local", []hawkeye.Option{hawkeye.WithEnvironment(hawkeye.Local)}, "http://localhost:3000/api/v2/client/financials/1"},
 		{"custom", []hawkeye.Option{hawkeye.WithBaseURL("https://example.test/custom/")}, "https://example.test/custom/client/financials/1"},
+		{"escaped path", []hawkeye.Option{hawkeye.WithBaseURL("https://example.test/tenant%2Fapi/")}, "https://example.test/tenant%2Fapi/client/financials/1"},
+		{"escaped path admin", []hawkeye.Option{hawkeye.WithBaseURL("https://example.test/tenant%2Fapi///"), hawkeye.WithAdminAccess(true)}, "https://example.test/tenant%2Fapi/admin/financials/1"},
+		{"escaped trailing slash", []hawkeye.Option{hawkeye.WithBaseURL("https://example.test/tenant%2F/")}, "https://example.test/tenant%2F/client/financials/1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			calls := 0
@@ -146,6 +149,7 @@ func TestInvalidOptionsAndIdentifiers(t *testing.T) {
 		{hawkeye.WithBaseURL("ftp://example.test")}, {hawkeye.WithBaseURL("https://example.test/client/")},
 		{hawkeye.WithBaseURL("https://example.test/admin")}, {hawkeye.WithBaseURL("https://u:p@example.test")},
 		{hawkeye.WithBaseURL("https://example.test/?x=y")}, {hawkeye.WithBaseURL("https://example.test/#fragment")},
+		{hawkeye.WithBaseURL("https://example.test?")}, {hawkeye.WithBaseURL("https://example.test/api/v2/?")},
 		{hawkeye.WithBaseURL("https://example.test"), hawkeye.WithEnvironment(hawkeye.QA)},
 		{hawkeye.WithEnvironment(hawkeye.Production), hawkeye.WithBaseURL("https://example.test")},
 	} {

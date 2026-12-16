@@ -103,19 +103,20 @@ func New(token string, options ...Option) (*Client, error) {
 	}
 	u, err := url.Parse(cfg.baseURL)
 	if err != nil || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") ||
-		u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.Opaque != "" {
+		u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.Opaque != "" {
 		return nil, fmt.Errorf("%w: invalid base URL", ErrInvalidInput)
 	}
-	u.Path = strings.TrimRight(u.Path, "/")
-	if strings.HasSuffix(u.Path, "/client") || strings.HasSuffix(u.Path, "/admin") {
+	path := strings.TrimRight(u.Path, "/")
+	if strings.HasSuffix(path, "/client") || strings.HasSuffix(path, "/admin") {
 		return nil, fmt.Errorf("%w: base URL must not contain an access prefix", ErrInvalidInput)
 	}
+	baseURL := strings.TrimRight(u.String(), "/")
 	// Copy the HTTP client so later changes to its timeout or transport do not
 	// change this client's construction settings. The transport itself is shared.
 	httpClient := *cfg.httpClient
-	client := &Client{token: token, baseURL: strings.TrimRight(u.String(), "/") + "/client", httpClient: &httpClient}
+	client := &Client{token: token, baseURL: baseURL + "/client", httpClient: &httpClient}
 	if cfg.admin {
-		client.baseURL = strings.TrimRight(u.String(), "/") + "/admin"
+		client.baseURL = baseURL + "/admin"
 	}
 	client.Financials = &FinancialsService{client: client}
 	return client, nil
