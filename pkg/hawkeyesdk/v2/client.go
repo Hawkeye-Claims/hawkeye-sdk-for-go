@@ -73,6 +73,7 @@ type Client struct {
 	baseURL    string
 	httpClient *http.Client
 	Financials *FinancialsService
+	Claims     *ClaimsService
 }
 
 func New(token string, options ...Option) (*Client, error) {
@@ -119,6 +120,7 @@ func New(token string, options ...Option) (*Client, error) {
 		client.baseURL = baseURL + "/admin"
 	}
 	client.Financials = &FinancialsService{client: client}
+	client.Claims = &ClaimsService{client: client}
 	return client, nil
 }
 

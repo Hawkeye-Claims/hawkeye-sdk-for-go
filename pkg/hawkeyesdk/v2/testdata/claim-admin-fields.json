@@ -1,0 +1,20 @@
+{
+  "salesrepname": "SYNTHETIC",
+  "claimtype": "fleet",
+  "istpa": false,
+  "recorddate": "2026-06-07T14:22:11.000",
+  "locked": false,
+  "vehtype": "standard",
+  "hc_adjid": 1,
+  "teamleader_adjid": null,
+  "hcassistantadjuster": "Synthetic Assistant",
+  "assist_adjid": 3,
+  "virtualasst": "Synthetic Virtual Assistant",
+  "virtualasstid": null,
+  "appraiser": "Synthetic Appraiser",
+  "appraiserid": null,
+  "daterptdue": "2026-06-21",
+  "nextstatusdue": "2026-06-22",
+  "assistadjusterdiarydate": "2026-06-18",
+  "settlementcalcpdsupd": null
+}

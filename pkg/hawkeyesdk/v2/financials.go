@@ -10,9 +10,6 @@ import (
 
 type FinancialID int64
 
-// FileNumber is the public claim reference, not an internal claim ID.
-type FileNumber int64
-
 // Financial is shared by customer and admin detail routes.
 // Admin-only fields are nil when absent. Amount does not encode direction.
 type Financial struct {

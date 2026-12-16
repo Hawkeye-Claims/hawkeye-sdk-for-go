@@ -1,7 +1,7 @@
 # Hawkeye v2
 
-Import v2 alongside the existing v1 package. This first slice supports financial
-detail reads. Other v2 operations are not implemented yet.
+Import v2 alongside the existing v1 package. Claim and financial detail reads
+are supported. Other v2 operations are not implemented yet.
 
 ```go
 import (
@@ -77,6 +77,71 @@ Reading financial records does not validate legacy file number formats.
 Dates use `*time.Time`. Date-only input is midnight UTC. Timezone-free timestamps
 are interpreted as UTC, not machine-local time. Offset-bearing timestamps retain
 their recorded offset. Null dates remain nil; malformed dates return a decode error.
+
+## Claim details
+
+```go
+number, err := hawkeye.ParseFileNumber("26110045")
+if err != nil {
+    return err
+}
+claim, err := client.Claims.Get(ctx, number)
+if err != nil {
+    return err
+}
+fmt.Println(claim.FileNumber, claim.ID)
+if claim.EstimateAmount != nil {
+    fmt.Println(claim.EstimateAmount.Cents())
+}
+```
+
+Both access levels use `Claims.Get` and return the same `Claim`. Customer access
+uses `/client/claims/{filenumber}`; admin access uses `/admin/claims/{filenumber}`.
+The model includes every field in both complete detail examples and both schemas,
+including renter phone and email and the 18 admin staffing/control fields.
+Admin-only fields such as `Locked`, `HCAdjID` and `RecordDate` are pointers.
+Nil means absent or null, not false or zero. Newly created claims can have
+most detail fields unset. Unknown response fields are ignored.
+
+`ClaimID` is the internal record identifier. `FileNumber` is the public reference
+used in URLs and financial records. `MasterClaimNumber` is also a `*FileNumber`;
+the API's string representation is decoded to the numeric domain type. Empty
+master references decode as nil. `ClientClaimNo` and `ClaimNumber` retain the
+customer reference and insurer claim number as separate strings.
+
+`ParseFileNumber`, `NewFileNumber`, `Validate`, `String` and `Int64` support
+string/numeric round trips. Validation matches exactly `^2[0-9]11[0-9]{4}$`.
+`Claims.Get` rejects invalid formats with `ErrInvalidInput` before sending HTTP.
+Format does not establish existence or access. `ErrNotFound` means missing or
+inaccessible on the selected route. No alternate access route is tried.
+Response JSON decoding does not validate legacy file number formats.
+
+`ExtractFileNumbers(text)` matches `\b2[0-9]11[0-9]{4}\b`. It keeps source order
+and duplicates, never joins separated digits, and excludes references embedded
+in longer numbers or ASCII words, including underscores. Boundaries use Go's
+regular-expression ASCII word semantics.
+
+`VehVIN` uses `*VIN`. `ParseVIN` and `VIN.Validate` run locally without network
+calls. They accept 1 to 17 ASCII letters or digits, case-insensitively, excluding
+I, O and Q. They reject whitespace, punctuation and non-ASCII characters without
+trimming or changing case. Seventeen characters is recommended for modern VINs,
+not required; short historical identifiers are accepted. Check digits, vehicle
+existence, model year and manufacturer assignments are not checked. Response
+decoding deliberately accepts historical values that fail these input checks.
+
+All claim calendar dates and timestamps use `*time.Time`, with the same UTC
+convention described above. For example, `2026-06-07` becomes midnight UTC,
+`2026-06-07T14:22:11.123` becomes `2026-06-07T14:22:11.123Z`, and an explicit
+`Z` or numeric offset retains its meaning. This is an SDK convention, not a
+claim that the server recorded unzoned values in UTC. JSON marshaling of detail
+models emits RFC3339 timestamps; these models are not create request bodies.
+
+Monetary amounts such as `DailyRent`, `EstimateAmount`, settlement values and
+reserves use `*Money`. `PercentCeded`, `DamageModifier` and `LaborHours` use
+`*float64` because percentages, modifiers and hours are not currency.
+`SettlementCalcPDSupd` remains a nullable string as specified by the admin schema.
+`ReferToUnderwriters` is text, and `LocationID` is string-backed to retain
+location codes such as `"NY"`, consistent with the existing API models.
 
 ## Tests
 
