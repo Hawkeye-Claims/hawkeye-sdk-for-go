@@ -1,0 +1,46 @@
+version: '3'
+
+tasks:
+  setup:
+    desc: Download Go dependencies
+    cmds:
+      - go mod download
+
+  check:
+    desc: Verify formatting and run static analysis
+    cmds:
+      - |
+        files=$(gofmt -l .)
+        if [ -n "$files" ]; then
+          echo "$files"
+          exit 1
+        fi
+      - go vet ./...
+
+  fmt:
+    desc: Format Go source files
+    cmds:
+      - gofmt -w .
+
+  test:
+    desc: Run tests with race detection
+    cmds:
+      - go test -race ./...
+
+  build:
+    desc: Compile all packages
+    cmds:
+      - go build ./...
+
+  ci:
+    desc: Run the complete CI pipeline
+    cmds:
+      - task: setup
+      - task: check
+      - task: test
+      - task: build
+
+  dev:
+    desc: Run SDK tests during development
+    cmds:
+      - go test -v ./...
