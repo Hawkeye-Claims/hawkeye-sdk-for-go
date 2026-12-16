@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"fmt"
-	"net"
+	"net/netip"
 	"net/url"
 	"strings"
 	"unicode/utf8"
@@ -15,7 +15,9 @@ type DocumentID int64
 type DocumentsService struct{ client *Client }
 
 // DocumentUpload supplies exactly one source. Bytes must be nonempty when used;
-// URL must be public HTTPS. The SDK does not fetch or resolve the URL.
+// URL must be public HTTPS. Local validation rejects localhost names, scoped
+// addresses, and non-global IP literals. The SDK does not fetch the URL or resolve
+// DNS names, so validation does not guarantee reachability or prevent DNS rebinding.
 type DocumentUpload struct {
 	FileNumber FileNumber
 	Filename   string
@@ -109,13 +111,13 @@ func (s *DocumentsService) Upload(ctx context.Context, input DocumentUpload, opt
 			return nil, fmt.Errorf("%w: document URL must be public HTTPS without credentials or fragment", ErrInvalidInput)
 		}
 		host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
-		// ParseIP does not recognize IPv6 zone identifiers.
+		// Scoped addresses are not public, even when their IP prefix is global.
 		if strings.Contains(host, "%") {
 			return nil, fmt.Errorf("%w: document URL must be public HTTPS", ErrInvalidInput)
 		}
-		ip := net.ParseIP(host)
+		ip, err := netip.ParseAddr(host)
 		if host == "localhost" || strings.HasSuffix(host, ".localhost") ||
-			(ip != nil && (!ip.IsGlobalUnicast() || ip.IsPrivate())) {
+			(err == nil && !isPublicDocumentIP(ip)) {
 			return nil, fmt.Errorf("%w: document URL must be public HTTPS", ErrInvalidInput)
 		}
 	}
@@ -149,4 +151,69 @@ func (s *DocumentsService) Upload(ctx context.Context, input DocumentUpload, opt
 		return nil, err
 	}
 	return &result, nil
+}
+
+// isPublicDocumentIP classifies literals only, not DNS results or server redirects.
+// IsGlobalUnicast alone includes special-purpose space that is not globally reachable.
+func isPublicDocumentIP(ip netip.Addr) bool {
+	ip = ip.Unmap()
+	if !ip.IsGlobalUnicast() || ip.Zone() != "" {
+		return false
+	}
+	for _, prefix := range documentURLGlobalExceptions {
+		if prefix.Contains(ip) {
+			return true
+		}
+	}
+	for _, prefix := range documentURLNonGlobalPrefixes {
+		if prefix.Contains(ip) {
+			return false
+		}
+	}
+	return true
+}
+
+// IANA special-purpose ranges not marked globally reachable, plus deprecated
+// IPv4-compatible and site-local IPv6 space. More-specific global allocations
+// take precedence. Review these tables when the registries change.
+// https://www.iana.org/assignments/iana-ipv4-special-registry/
+// https://www.iana.org/assignments/iana-ipv6-special-registry/
+var documentURLNonGlobalPrefixes = [...]netip.Prefix{
+	netip.MustParsePrefix("0.0.0.0/8"),
+	netip.MustParsePrefix("10.0.0.0/8"),
+	netip.MustParsePrefix("100.64.0.0/10"),
+	netip.MustParsePrefix("127.0.0.0/8"),
+	netip.MustParsePrefix("169.254.0.0/16"),
+	netip.MustParsePrefix("172.16.0.0/12"),
+	netip.MustParsePrefix("192.0.0.0/24"),
+	netip.MustParsePrefix("192.0.2.0/24"),
+	netip.MustParsePrefix("192.88.99.0/24"),
+	netip.MustParsePrefix("192.168.0.0/16"),
+	netip.MustParsePrefix("198.18.0.0/15"),
+	netip.MustParsePrefix("198.51.100.0/24"),
+	netip.MustParsePrefix("203.0.113.0/24"),
+	netip.MustParsePrefix("240.0.0.0/4"),
+	netip.MustParsePrefix("::/96"),
+	netip.MustParsePrefix("64:ff9b:1::/48"),
+	netip.MustParsePrefix("100::/64"),
+	netip.MustParsePrefix("100:0:0:1::/64"),
+	netip.MustParsePrefix("2001::/23"),
+	netip.MustParsePrefix("2001:db8::/32"),
+	netip.MustParsePrefix("2002::/16"),
+	netip.MustParsePrefix("3fff::/20"),
+	netip.MustParsePrefix("5f00::/16"),
+	netip.MustParsePrefix("fc00::/7"),
+	netip.MustParsePrefix("fec0::/10"),
+}
+
+var documentURLGlobalExceptions = [...]netip.Prefix{
+	netip.MustParsePrefix("192.0.0.9/32"),
+	netip.MustParsePrefix("192.0.0.10/32"),
+	netip.MustParsePrefix("2001:1::1/128"),
+	netip.MustParsePrefix("2001:1::2/128"),
+	netip.MustParsePrefix("2001:1::3/128"),
+	netip.MustParsePrefix("2001:3::/32"),
+	netip.MustParsePrefix("2001:4:112::/48"),
+	netip.MustParsePrefix("2001:20::/28"),
+	netip.MustParsePrefix("2001:30::/28"),
 }
