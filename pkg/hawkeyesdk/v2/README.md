@@ -1,7 +1,8 @@
 # Hawkeye v2
 
 Import v2 alongside the existing v1 package. Claim search, claim detail and
-financial detail reads are supported. Other v2 operations are not implemented yet.
+financial detail reads, `Claims.Create` and `Documents.Upload` are supported.
+Other v2 operations are not implemented yet.
 
 ```go
 import (
@@ -55,6 +56,10 @@ for cancellation and deadlines.
 and `ErrInvalidInput`. `errors.As` exposes status, API code, message, hint and
 suggestions through `*APIError`. Transport and cancellation errors remain wrapped
 by the HTTP client and support their normal error matching.
+
+Writes do not follow redirects, including 307 and 308 responses that could replay
+the submission. Redirect responses return an `*APIError` with the original status
+and any API diagnostics. Reads retain the configured HTTP client's redirect behavior.
 
 ## Amounts and dates
 

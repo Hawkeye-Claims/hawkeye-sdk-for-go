@@ -158,7 +158,17 @@ func (c *Client) post(ctx context.Context, path string, body, result any, userID
 func (c *Client) do(req *http.Request, result any) error {
 	req.Header.Set("Authorization", "Bearer "+c.token)
 	req.Header.Set("Accept", "application/json")
-	resp, err := c.httpClient.Do(req)
+	httpClient := c.httpClient
+	if req.Method != http.MethodGet && req.Method != http.MethodHead {
+		// A redirect can replay a write. Keep this policy local to the request
+		// so reads retain the configured redirect behavior.
+		writeClient := *httpClient
+		writeClient.CheckRedirect = func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		}
+		httpClient = &writeClient
+	}
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return err
 	}
