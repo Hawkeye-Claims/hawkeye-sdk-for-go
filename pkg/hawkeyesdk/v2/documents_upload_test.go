@@ -238,7 +238,9 @@ func TestDocumentUploadLocalValidation(t *testing.T) {
 	}
 	for _, address := range []string{"http://files.example.com/a", "/relative", "https:///a", "https://u:p@files.example.com/a",
 		"https://files.example.com/a#fragment", "https://localhost/a", "https://127.0.0.1/a", "https://10.0.0.1/a",
-		"https://[::1]/a", "https://%", "https://files.example.com:bad/a"} {
+		"https://[::1]/a", "https://%", "https://files.example.com:bad/a",
+		"https://[fe80::1%25eth0]/report.pdf", "https://[::1%25lo]/report.pdf",
+		"https://[2606:4700:4700::1111%25eth0]/report.pdf"} {
 		tests = append(tests, struct {
 			name   string
 			change func(*hawkeye.DocumentUpload)
@@ -270,6 +272,23 @@ func TestDocumentUploadLocalValidation(t *testing.T) {
 	input.Filename = strings.Repeat("é", 255)
 	if _, err := client.Documents.Upload(context.Background(), input); err != nil {
 		t.Fatalf("boundary rejected: %v", err)
+	}
+	for _, address := range []string{
+		"https://files.example.com/report.pdf",
+		"https://1.1.1.1/report.pdf",
+		"https://[2606:4700:4700::1111]/report.pdf",
+	} {
+		t.Run(address, func(t *testing.T) {
+			input := valid()
+			input.Bytes, input.URL = nil, address
+			before := calls.Load()
+			if _, err := client.Documents.Upload(context.Background(), input); err != nil {
+				t.Fatalf("public URL rejected: %v", err)
+			}
+			if calls.Load() != before+1 {
+				t.Fatalf("public URL sent %d requests, want 1", calls.Load()-before)
+			}
+		})
 	}
 }
 

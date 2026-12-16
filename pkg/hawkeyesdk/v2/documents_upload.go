@@ -109,6 +109,10 @@ func (s *DocumentsService) Upload(ctx context.Context, input DocumentUpload, opt
 			return nil, fmt.Errorf("%w: document URL must be public HTTPS without credentials or fragment", ErrInvalidInput)
 		}
 		host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+		// ParseIP does not recognize IPv6 zone identifiers.
+		if strings.Contains(host, "%") {
+			return nil, fmt.Errorf("%w: document URL must be public HTTPS", ErrInvalidInput)
+		}
 		ip := net.ParseIP(host)
 		if host == "localhost" || strings.HasSuffix(host, ".localhost") ||
 			(ip != nil && (!ip.IsGlobalUnicast() || ip.IsPrivate())) {
