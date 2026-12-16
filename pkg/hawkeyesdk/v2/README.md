@@ -1,7 +1,7 @@
 # Hawkeye v2
 
-Import v2 alongside the existing v1 package. Claim search, claim detail and
-financial detail reads, `Claims.Create` and `Documents.Upload` are supported.
+Import v2 alongside the existing v1 package. Claim search, claim detail,
+financial list and detail reads, `Claims.Create` and `Documents.Upload` are supported.
 Other v2 operations are not implemented yet.
 
 ```go
@@ -194,6 +194,34 @@ field names `vehvin` and `inscompaniesid`.
 `ClaimSummary` is distinct from `Claim`. It preserves nullable estimates through
 `*Money`, uses `*time.Time` for dates, and accepts historical VINs on responses.
 See `ExampleClaimsService_List` for a runnable, paginated usage example.
+
+## Claim financials
+
+```go
+payments, err := client.Financials.List(ctx, number, hawkeye.WithPageSize(50))
+if err != nil {
+    return err
+}
+for _, payment := range payments {
+    if payment.Amount != nil {
+        fmt.Println(payment.ID, payment.Amount.Cents(), payment.Outbound)
+    }
+}
+```
+
+`Financials.List` requires a valid `FileNumber` on both access routes and
+retains it across every page. It returns all `[]Financial` in server order,
+using the same model as `Financials.Get`. Admin responses can populate
+`BillingCode`, `User` and `Memo`. Nullable amounts stay nil; recorded zero
+stays a non-nil `*Money`. Neither `Outbound` nor `IndemnityPayment` changes
+the recorded amount's sign.
+
+`FinancialListOption` accepts `WithPageSize(1)` through `WithPageSize(50)`.
+Omit it for the server default. Invalid file numbers, nil options and invalid
+page sizes fail before HTTP. Empty lists return a non-nil empty slice.
+Cancellation, HTTP or decoding errors and repeated continuation tokens return
+nil results rather than partial payments. Repeated tokens match `ErrPagination`.
+See `ExampleFinancialsService_List` for a runnable, paginated example.
 
 ## Tests
 
