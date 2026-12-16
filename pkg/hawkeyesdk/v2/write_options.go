@@ -9,7 +9,15 @@ type writeOptions struct {
 // WriteOption configures per-request attribution on supported create operations.
 type WriteOption func(*writeOptions) error
 
-// WithUserID attributes a write to a Hawk user. The server checks permissions.
+func (option WriteOption) applyDocumentUpload(options *documentUploadOptions) error {
+	if option == nil {
+		return fmt.Errorf("%w: nil write option", ErrInvalidInput)
+	}
+	return option(&options.writeOptions)
+}
+
+// WithUserID sends optional X-Hawk-User-ID attribution on a supported write.
+// The SDK validates the ID, not server support or permissions.
 func WithUserID(id UserID) WriteOption {
 	return func(options *writeOptions) error {
 		if id <= 0 {

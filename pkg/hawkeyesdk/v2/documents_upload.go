@@ -24,6 +24,7 @@ type DocumentUpload struct {
 }
 
 type documentUploadOptions struct {
+	writeOptions    `json:"-"`
 	Category        string  `json:"category,omitempty"`
 	Notes           string  `json:"notes,omitempty"`
 	VisibleToClient *bool   `json:"visibleToClient,omitempty"`
@@ -31,32 +32,41 @@ type documentUploadOptions struct {
 	Amount          *Money  `json:"amount,omitempty"`
 }
 
-// DocumentUploadOption applies only to document uploads.
-type DocumentUploadOption func(*documentUploadOptions) error
+// DocumentUploadOption configures an upload, including WithUserID attribution.
+// Document-specific options cannot be used on other create operations.
+type DocumentUploadOption interface {
+	applyDocumentUpload(*documentUploadOptions) error
+}
+
+type documentUploadOption func(*documentUploadOptions) error
+
+func (option documentUploadOption) applyDocumentUpload(options *documentUploadOptions) error {
+	return option(options)
+}
 
 // WithDocumentCategory selects a category name returned by category lookup.
 // Omission preserves the API's Uncategorized API Document default.
 func WithDocumentCategory(category string) DocumentUploadOption {
-	return func(o *documentUploadOptions) error { o.Category = category; return nil }
+	return documentUploadOption(func(o *documentUploadOptions) error { o.Category = category; return nil })
 }
 
 func WithDocumentNotes(notes string) DocumentUploadOption {
-	return func(o *documentUploadOptions) error { o.Notes = notes; return nil }
+	return documentUploadOption(func(o *documentUploadOptions) error { o.Notes = notes; return nil })
 }
 
 // WithDocumentVisibility overrides the default: visible for Customer, hidden for Admin.
 func WithDocumentVisibility(visible bool) DocumentUploadOption {
-	return func(o *documentUploadOptions) error { o.VisibleToClient = &visible; return nil }
+	return documentUploadOption(func(o *documentUploadOptions) error { o.VisibleToClient = &visible; return nil })
 }
 
 // WithDocumentReferenceNumber requires Admin access, even for an empty reference.
 func WithDocumentReferenceNumber(reference string) DocumentUploadOption {
-	return func(o *documentUploadOptions) error { o.ReferenceNumber = &reference; return nil }
+	return documentUploadOption(func(o *documentUploadOptions) error { o.ReferenceNumber = &reference; return nil })
 }
 
 // WithDocumentAmount requires Admin access. Zero remains a recorded amount.
 func WithDocumentAmount(amount Money) DocumentUploadOption {
-	return func(o *documentUploadOptions) error { o.Amount = &amount; return nil }
+	return documentUploadOption(func(o *documentUploadOptions) error { o.Amount = &amount; return nil })
 }
 
 // DocumentUploadResult is an upload acknowledgment, not document metadata.
@@ -110,7 +120,7 @@ func (s *DocumentsService) Upload(ctx context.Context, input DocumentUpload, opt
 		if option == nil {
 			return nil, fmt.Errorf("%w: nil document upload option", ErrInvalidInput)
 		}
-		if err := option(&opts); err != nil {
+		if err := option.applyDocumentUpload(&opts); err != nil {
 			return nil, err
 		}
 	}
@@ -131,7 +141,7 @@ func (s *DocumentsService) Upload(ctx context.Context, input DocumentUpload, opt
 		body.Base64 = base64.StdEncoding.EncodeToString(input.Bytes)
 	}
 	var result DocumentUploadResult
-	if err := s.client.post(ctx, "/docfiles", body, &result, nil); err != nil {
+	if err := s.client.post(ctx, "/docfiles", body, &result, opts.userID); err != nil {
 		return nil, err
 	}
 	return &result, nil

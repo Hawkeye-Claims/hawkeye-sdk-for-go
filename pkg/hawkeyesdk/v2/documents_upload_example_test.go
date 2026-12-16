@@ -24,7 +24,7 @@ func ExampleDocumentsService_Upload() {
 		FileNumber: 26110045,
 		Filename:   "rental-note.txt",
 		Bytes:      []byte("Synthetic rental note"),
-	}, hawkeye.WithDocumentNotes("Supporting record"))
+	}, hawkeye.WithDocumentNotes("Supporting record"), hawkeye.WithUserID(42))
 	if err != nil {
 		panic(err)
 	}
@@ -47,6 +47,7 @@ func ExampleDocumentsService_Upload_admin() {
 		Filename:   "estimate.pdf",
 		URL:        "https://files.example.com/estimate.pdf",
 	}, hawkeye.WithDocumentCategory("Demand"),
+		hawkeye.WithUserID(42),
 		hawkeye.WithDocumentReferenceNumber("DEM-001"),
 		hawkeye.WithDocumentAmount(hawkeye.Money(425000)))
 	if err != nil {

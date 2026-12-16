@@ -8,12 +8,115 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"sync/atomic"
 	"testing"
 
 	hawkeye "github.com/Hawkeye-Claims/hawkeye-sdk-for-go/pkg/hawkeyesdk/v2"
 )
+
+func TestDocumentUploadAttribution(t *testing.T) {
+	for _, admin := range []bool{false, true} {
+		t.Run(fmt.Sprintf("admin=%t", admin), func(t *testing.T) {
+			var calls atomic.Int32
+			wantHeaders := []string{"42", "", "87", "", ""}
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				index := int(calls.Add(1)) - 1
+				if index >= len(wantHeaders) {
+					t.Errorf("unexpected request: %s", r.URL)
+				} else {
+					var want []string
+					if wantHeaders[index] != "" {
+						want = []string{wantHeaders[index]}
+					}
+					if got := r.Header.Values("X-Hawk-User-ID"); !reflect.DeepEqual(got, want) {
+						t.Errorf("request %d attribution: got %v, want %v", index, got, want)
+					}
+				}
+				if r.URL.RawQuery != "" {
+					t.Errorf("attribution leaked into query: %s", r.URL)
+				}
+				if r.Method == http.MethodPost {
+					var body map[string]json.RawMessage
+					if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+						t.Error(err)
+					}
+					if len(body) != 4 || body["filenumber"] == nil || body["filename"] == nil ||
+						body["file_base64"] == nil || string(body["notes"]) != `"record"` {
+						t.Errorf("unexpected upload body: %s", body)
+					}
+				}
+				fmt.Fprint(w, `{}`)
+			}))
+			defer server.Close()
+			client, err := hawkeye.New("token", hawkeye.WithBaseURL(server.URL), hawkeye.WithAdminAccess(admin))
+			if err != nil {
+				t.Fatal(err)
+			}
+			// Reuse a shared write option alongside upload-only options.
+			var attribution hawkeye.WriteOption = hawkeye.WithUserID(42)
+			for _, options := range [][]hawkeye.DocumentUploadOption{
+				{attribution}, nil, {hawkeye.WithUserID(87)}, nil,
+			} {
+				options = append(options, hawkeye.WithDocumentNotes("record"))
+				if _, err := client.Documents.Upload(context.Background(), hawkeye.DocumentUpload{
+					FileNumber: 26110045, Filename: "report.pdf", Bytes: []byte("test"),
+				}, options...); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if _, err := client.Claims.Get(context.Background(), 26110045); err != nil {
+				t.Fatal(err)
+			}
+			if calls.Load() != int32(len(wantHeaders)) {
+				t.Fatalf("got %d requests, want %d", calls.Load(), len(wantHeaders))
+			}
+		})
+	}
+}
+
+func TestDocumentUploadInvalidAttribution(t *testing.T) {
+	for _, admin := range []bool{false, true} {
+		t.Run(fmt.Sprintf("admin=%t", admin), func(t *testing.T) {
+			var calls atomic.Int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls.Add(1)
+				fmt.Fprint(w, `{}`)
+			}))
+			defer server.Close()
+			client, err := hawkeye.New("token", hawkeye.WithBaseURL(server.URL), hawkeye.WithAdminAccess(admin))
+			if err != nil {
+				t.Fatal(err)
+			}
+			var nilWrite hawkeye.WriteOption
+			for _, option := range []hawkeye.DocumentUploadOption{hawkeye.WithUserID(0), hawkeye.WithUserID(-1), nilWrite} {
+				got, err := client.Documents.Upload(context.Background(), hawkeye.DocumentUpload{
+					FileNumber: 26110045, Filename: "report.pdf", Bytes: []byte("test"),
+				}, option)
+				if got != nil || !errors.Is(err, hawkeye.ErrInvalidInput) {
+					t.Fatalf("got %+v, %v", got, err)
+				}
+			}
+			if calls.Load() != 0 {
+				t.Fatalf("invalid attribution sent %d requests", calls.Load())
+			}
+		})
+	}
+}
+
+func TestDocumentOptionsAreNotWriteOptions(t *testing.T) {
+	writeType := reflect.TypeOf(hawkeye.WithUserID(42))
+	for _, option := range []hawkeye.DocumentUploadOption{
+		hawkeye.WithDocumentCategory("Report"), hawkeye.WithDocumentNotes("record"),
+		hawkeye.WithDocumentVisibility(true), hawkeye.WithDocumentReferenceNumber("ref"),
+		hawkeye.WithDocumentAmount(0),
+	} {
+		if reflect.TypeOf(option).AssignableTo(writeType) {
+			t.Fatalf("upload-only option %T is assignable to WriteOption", option)
+		}
+	}
+}
 
 func TestDocumentUploadRoutesAndDefaults(t *testing.T) {
 	for _, admin := range []bool{false, true} {

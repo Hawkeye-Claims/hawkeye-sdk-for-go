@@ -17,6 +17,15 @@ Uploads default to visible for Customer access and hidden for Admin access.
 `WithDocumentVisibility(true)` or `WithDocumentVisibility(false)` overrides
 either default.
 
+Pass `hawkeye.WithUserID(42)`, the same option used by `Claims.Create`, to send
+the optional `X-Hawk-User-ID` header for Customer or Admin uploads. IDs must be
+positive. Omission sends no attribution header, and attribution applies only to
+that request, not the JSON body or later calls.
+
+The API's global create documentation describes this header, but the document
+upload endpoint documentation omits it. The SDK can send the header; this does
+not establish that the server accepts or honors it for uploads.
+
 `WithDocumentReferenceNumber` and `WithDocumentAmount` require a client
 constructed with `WithAdminAccess(true)`. Money uses cents, so
 `hawkeye.Money(425000)` sends `4250.00`. Explicit zero amounts remain present.
