@@ -75,6 +75,7 @@ type Client struct {
 	httpClient *http.Client
 	Financials *FinancialsService
 	Claims     *ClaimsService
+	Documents  *DocumentsService
 }
 
 func New(token string, options ...Option) (*Client, error) {
@@ -122,6 +123,7 @@ func New(token string, options ...Option) (*Client, error) {
 	}
 	client.Financials = &FinancialsService{client: client}
 	client.Claims = &ClaimsService{client: client}
+	client.Documents = &DocumentsService{client: client}
 	return client, nil
 }
 
