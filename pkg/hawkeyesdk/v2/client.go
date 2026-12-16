@@ -79,6 +79,7 @@ type Client struct {
 	InsuranceCompanies *InsuranceCompaniesService
 	Documents          *DocumentsService
 	LogTrails          *LogTrailsService
+	Invoices           *InvoicesService
 }
 
 func New(token string, options ...Option) (*Client, error) {
@@ -130,6 +131,7 @@ func New(token string, options ...Option) (*Client, error) {
 	client.InsuranceCompanies = &InsuranceCompaniesService{client: client}
 	client.Documents = &DocumentsService{client: client}
 	client.LogTrails = &LogTrailsService{client: client}
+	client.Invoices = &InvoicesService{client: client}
 	return client, nil
 }
 

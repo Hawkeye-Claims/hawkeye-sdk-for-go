@@ -1,10 +1,11 @@
 # Hawkeye v2
 
 Import v2 alongside the existing v1 package. Claim search, claim detail,
-financial list and detail reads, insurer browsing and search, `Claims.Create`,
+financial and invoice list and detail reads, insurer browsing and search, `Claims.Create`,
 `Documents.Upload`, `Users.List` and log trail creation, listing and retrieval
 are supported. See [Log trails](logtrails.md)
 for notification defaults, Admin hours, date-filter semantics and examples.
+See [Invoices](invoices.md) for invoice usage.
 Other v2 operations are not implemented yet.
 
 ```go
