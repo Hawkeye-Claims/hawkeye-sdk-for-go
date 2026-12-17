@@ -45,18 +45,11 @@ func (f *Financial) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	if value.Date != nil {
-		var parsed time.Time
-		var err error
-		for _, layout := range []string{time.RFC3339Nano, "2006-01-02T15:04:05.999999999", "2006-01-02 15:04:05.999999999", time.DateOnly} {
-			parsed, err = time.Parse(layout, *value.Date)
-			if err == nil {
-				decoded.Date = &parsed
-				break
-			}
-		}
+		parsed, err := parseTimestamp(*value.Date)
 		if err != nil {
 			return fmt.Errorf("hawkeye: invalid financial date: %w", err)
 		}
+		decoded.Date = &parsed
 	}
 	*f = decoded
 	return nil

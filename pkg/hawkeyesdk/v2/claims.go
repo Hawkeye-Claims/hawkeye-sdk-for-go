@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"time"
 )
 
@@ -267,21 +268,8 @@ func (c *Claim) UnmarshalJSON(data []byte) error {
 	if err := normalizeDates(fields, claimDateFields); err != nil {
 		return err
 	}
-	// The API encodes the master file number as a string, unlike filenumber.
-	if raw := fields["masterclaimnumber"]; len(raw) > 0 && raw[0] == '"' {
-		var text string
-		if err := json.Unmarshal(raw, &text); err != nil {
-			return err
-		}
-		if text == "" {
-			fields["masterclaimnumber"] = json.RawMessage("null")
-		} else {
-			var number int64
-			if err := json.Unmarshal([]byte(text), &number); err != nil {
-				return fmt.Errorf("hawkeye: invalid master file number: %w", err)
-			}
-			fields["masterclaimnumber"], _ = json.Marshal(number)
-		}
+	if err := normalizeMasterClaimNumber(fields); err != nil {
+		return err
 	}
 	normalized, err := json.Marshal(fields)
 	if err != nil {
@@ -291,6 +279,31 @@ func (c *Claim) UnmarshalJSON(data []byte) error {
 		return err
 	}
 	*c = Claim(decoded)
+	return nil
+}
+
+// normalizeMasterClaimNumber accepts integer and legacy string representations.
+// An empty string means no master claim, just like null or an absent field.
+func normalizeMasterClaimNumber(fields map[string]json.RawMessage) error {
+	raw, ok := fields["masterclaimnumber"]
+	if !ok || string(raw) == "null" {
+		return nil
+	}
+	text := string(raw)
+	if len(raw) > 0 && raw[0] == '"' {
+		if err := json.Unmarshal(raw, &text); err != nil {
+			return fmt.Errorf("hawkeye: invalid master file number: %w", err)
+		}
+		if text == "" {
+			fields["masterclaimnumber"] = json.RawMessage("null")
+			return nil
+		}
+	}
+	number, err := strconv.ParseInt(text, 10, 64)
+	if err != nil {
+		return fmt.Errorf("hawkeye: invalid master file number: %w", err)
+	}
+	fields["masterclaimnumber"] = json.RawMessage(strconv.FormatInt(number, 10))
 	return nil
 }
 
