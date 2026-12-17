@@ -3,7 +3,7 @@
 Import v2 alongside the existing v1 package. Claim search, claim detail,
 financial and invoice list and detail reads, insurer browsing and search, `Claims.Create`,
 `Documents.Upload`, `Users.List` and log trail creation, listing and retrieval
-are supported. See [Log trails](logtrails.md)
+and entity operations are supported. See [Log trails](logtrails.md)
 for notification defaults, Admin hours, date-filter semantics and examples.
 See [Invoices](invoices.md) for invoice usage.
 Other v2 operations are not implemented yet.
@@ -265,6 +265,67 @@ preserves the Admin-only customer name and is nil when absent or null.
 
 See `ExampleUsersService_List` for paginated Customer usage and
 `ExampleUsersService_List_attribution` for Admin lookup and write attribution.
+
+## Entities
+
+```go
+created, err := client.Entities.Create(ctx, hawkeye.EntityCreate{
+    FileNumber: 26110045,
+    Name:       "Synthetic Shop",
+    Category:   "body shop",
+}, hawkeye.WithUserID(42))
+if err != nil {
+    return err
+}
+entity, err := client.Entities.Get(ctx, created.ID)
+if err != nil {
+    return err
+}
+fmt.Println(entity.Name)
+
+entities, err := client.Entities.List(ctx,
+    hawkeye.WithEntityFileNumber(26110045),
+    hawkeye.WithEntityCategory("body shop"),
+    hawkeye.WithPageSize(50),
+)
+if err != nil {
+    return err
+}
+fmt.Println(len(entities))
+```
+
+`Entities.Create` requires a valid `FileNumber`, nonblank name and category.
+Optional contact, payee and tax ID fields use string pointers. Nil fields are
+omitted; a pointer to an empty string sends an explicit empty value.
+The typed acknowledgment is separate from the input and detail record.
+`WithUserID` is shared with claim creation and applies only to that write.
+Omitting it on the next call sends no attribution header. Invalid user IDs fail
+locally. Creates are never retried.
+
+Customer lists require `WithEntityFileNumber`. Admin lists may omit it to browse
+master records, and accept `WithEntityName` for the API's `q` search.
+Both routes accept `WithEntityCategory`. On a master search this matches entities
+with a claim link in that role. Customer clients reject name searches locally.
+Options are sealed to the operations that accept them.
+
+`Entities.Get(ctx, EntityID)` returns a master entity. Claim-linked list rows may
+also populate `FileNumber`, `Category` and `ContactName`; these are pointers
+because master records omit them. Contact fields also remain nil when absent or
+null. A customer can retrieve only entities linked to claims in its token scope.
+Missing or inaccessible records return `ErrNotFound`; forbidden records return
+`ErrForbidden`. No alternate route is tried.
+
+For an admin client, `admin.Entities.Claims(ctx, entity.ID,
+hawkeye.WithEntityCategory("Renter"), hawkeye.WithPageSize(50))` returns all
+`EntityClaim` links, with file number, nullable category and nullable contact name.
+Customer clients reject this operation before HTTP.
+
+Both list methods collect every page in server order, retaining filters and
+opaque tokens. Empty results are non-nil slices. Cancellation, failed pages,
+malformed responses and repeated tokens return nil, never partial results.
+Page sizes must be 1 through 50. Entity IDs must be positive; file numbers follow
+the same validation as claim operations. See `entities_example_test.go` for
+runnable create, list, detail and reverse lookup examples.
 
 ## Tests
 
