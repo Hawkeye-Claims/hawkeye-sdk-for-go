@@ -152,6 +152,57 @@ reserves use `*Money`. `PercentCeded`, `DamageModifier` and `LaborHours` use
 `ReferToUnderwriters` is text, and `LocationID` is string-backed to retain
 location codes such as `"NY"`, consistent with the existing API models.
 
+## Named categories and claim values
+
+`DocType`, `ClaimStatus`, `InsClaimStatus`, `VehicleType` and `ClaimType` are
+named string types. Each has typed constants, `ParseX`, `String` and `IsKnown`.
+Parsers ignore case and surrounding whitespace, returning a canonical constant
+or an error matching `ErrInvalidInput`. `IsKnown` uses the same recognition
+rules. `String` returns the stored text without changing it.
+
+Claim detail uses `*ClaimStatus` for `Status`, `*InsClaimStatus` for
+`InsClaimStatus`, `*VehicleType` for `VehType` and `*ClaimType` for `ClaimType`.
+Claim summaries use the same two status types. Compare decoded values directly:
+
+```go
+if claim.Status != nil && *claim.Status == hawkeye.ClaimStatusClosed {
+    fmt.Println("Claim closed")
+}
+```
+
+Known JSON strings decode to canonical constants, even with different case or
+surrounding whitespace. Unknown strings retain their exact text and remain
+readable, so a new server value does not break response decoding. JSON output
+and `String` use the stored string. Null or absent nullable fields stay nil.
+Empty insurance status text, including whitespace, decodes to `InsClaimNone`,
+not nil. Other empty strings stay empty.
+
+Workflow status constants include `ClaimStatusFirstContact` and
+`ClaimStatusClosed`. Insurance status constants include `InsClaimOpen`,
+`InsClaimSettled`, `InsClaimProRata`, `InsClaimDenied`, `InsClaimCWP`,
+`InsClaimDataOnly` and `InsClaimNone`. Status values use API capitalization,
+such as `"Claim closed"`, `"Open"` and `"Settled Pro-Rata"`.
+Vehicle constants are `VehicleTypeStandard` and `VehicleTypeExotic`.
+Claim types are `ClaimTypeFleet`, `ClaimTypeInsurance`, `ClaimTypeEstimateOnly`
+and `ClaimTypeDV`, with values `"fleet"`, `"ins"`, `"estimate_only"` and `"dv"`.
+
+Document categories use `DocType` in `WithDocumentCategory`, `Document.Category`,
+`DocumentUploadResult.Category` and `DocumentCategory.Name`. The 59 constants
+retain every v1 `DocType.String()` label, including `DocTypeDefault`,
+`DocTypeFirstReport`, `DocTypeAOB`, `DocTypePOA` and `DocTypePoliceReport`.
+Omitting the upload category still lets the server choose its default.
+`WithDocumentCategory(hawkeye.DocTypePoliceReport)` works for uploads and lists.
+Custom categories do not need SDK recognition:
+
+```go
+category := hawkeye.DocType(categoryName)
+documents, err := client.Documents.List(ctx, number,
+    hawkeye.WithDocumentCategory(category))
+```
+
+The list filter still rejects blank categories. `WithDocumentCategorySearch`
+continues to accept a plain string for partial name matching.
+
 ## Claim search
 
 ```go

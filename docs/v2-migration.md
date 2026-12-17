@@ -54,6 +54,22 @@ contract has no update, delete or standalone logged-time operation. Admin log
 entries expose hours, but they do not replace the standalone v1 report.
 V2 never falls back to v1.
 
+V2 document categories are string-backed `DocType` values, not v1's integer
+enum. Use `DocTypePoliceReport`, `DocTypeAOB` or another typed constant instead
+of v1's uppercase constants. All 59 display labels match v1 exactly.
+`WithDocumentCategory` accepts `DocType`; string literals still work, but string
+variables need `DocType(name)` or `ParseDocType(name)`. Direct conversion accepts
+custom server categories; parsing rejects unknown values with `ErrInvalidInput`.
+Category search remains a plain partial-match string.
+
+Claim `Status`, `InsClaimStatus`, `VehType` and `ClaimType` now use pointers to
+named string types instead of `*string`. Claim summaries use the two status
+types too. Use typed constants for comparisons and `.String()` when passing a
+value to a string-only API. Known response strings normalize to canonical API
+capitalization; unknown values retain their exact text. Missing/null fields
+remain nil. Empty insurance status becomes `InsClaimNone`; null remains nil.
+See [named value conventions](../pkg/hawkeyesdk/v2/README.md#named-categories-and-claim-values).
+
 Claim detail is one `Claim` type with nullable Admin fields, not separate
 Customer and Admin models. Lists return `ClaimSummary`; creates return a
 separate acknowledgment. Do not send a detail model as a create request.

@@ -22,7 +22,7 @@ func (o documentListOption) applyDocumentList(cfg *documentListOptions) error {
 	return o(cfg)
 }
 
-type documentCategoryOption struct{ category string }
+type documentCategoryOption struct{ category DocType }
 
 func (o documentCategoryOption) applyDocumentUpload(cfg *documentUploadOptions) error {
 	cfg.Category = o.category
@@ -30,10 +30,10 @@ func (o documentCategoryOption) applyDocumentUpload(cfg *documentUploadOptions) 
 }
 
 func (o documentCategoryOption) applyDocumentList(cfg *documentListOptions) error {
-	if strings.TrimSpace(o.category) == "" {
+	if strings.TrimSpace(o.category.String()) == "" {
 		return fmt.Errorf("%w: empty document category filter", ErrInvalidInput)
 	}
-	cfg.query.Set("category", o.category)
+	cfg.query.Set("category", o.category.String())
 	return nil
 }
 

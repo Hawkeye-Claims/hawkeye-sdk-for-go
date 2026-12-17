@@ -22,8 +22,8 @@ type ClaimSummary struct {
 	PolicyNumber       *string            `json:"policynumber"`
 	InsuredName        *string            `json:"insuredname"`
 	RenterName         *string            `json:"rentername"`
-	Status             *string            `json:"status"`
-	InsClaimStatus     *string            `json:"insclaimstatus"`
+	Status             *ClaimStatus       `json:"status"`
+	InsClaimStatus     *InsClaimStatus    `json:"insclaimstatus"`
 	DateReceived       *time.Time         `json:"datereceived"`
 	DateOfLoss         *time.Time         `json:"dateofloss"`
 	DateFileClosed     *time.Time         `json:"datefileclosed"`

@@ -11,7 +11,7 @@ type DocumentCategoryID int64
 // DocumentCategory names can be used with WithDocumentCategory.
 type DocumentCategory struct {
 	ID   DocumentCategoryID `json:"id"`
-	Name string             `json:"name"`
+	Name DocType            `json:"name"`
 }
 
 // DocumentCategoryOption configures only Documents.Categories, not paginated lists.
