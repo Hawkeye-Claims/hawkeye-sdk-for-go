@@ -79,7 +79,8 @@ v2 Customer/Admin setup, file-number parsing, all-page lists, Money arithmetic
 and typed errors. Resource examples compile attributed claim, document, log and
 entity writes. The [migration guide](v2-migration.md) explains differences.
 
-Run `task ci` without credentials. It checks formatting and vet, runs the
+Set up the [contributor prerequisites](../README.md#contributor-prerequisites),
+then run `task ci` without credentials. It checks formatting and vet, runs the
 existing v1 suite and v2 suite with race detection, runs executable examples
 and builds every package. The Worktrunk pre-merge hook runs the same task.
 

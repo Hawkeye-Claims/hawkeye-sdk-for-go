@@ -176,6 +176,7 @@ The resource examples demonstrate attributed
 [logs](../pkg/hawkeyesdk/v2/logtrails_example_test.go) and
 [entities](../pkg/hawkeyesdk/v2/entities_example_test.go).
 
-Run `task ci` from the repository root. It runs both versions' tests with race
+Set up the [contributor prerequisites](../README.md#contributor-prerequisites),
+then run `task ci` from the repository root. It runs both versions' tests with race
 detection, compiles the examples, checks formatting and vet, and builds all
 packages. No live credentials are required.

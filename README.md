@@ -149,6 +149,12 @@ if err != nil {
 
 For serialization errors, network failures, or validation issues, the SDK returns wrapped Go errors so callers keep full context.
 
+## Contributor prerequisites
+
+SDK consumers need only Go 1.27 or newer. To contribute or run repository checks,
+also [install Task](https://taskfile.dev/docs/installation) and make sure the
+`task` executable is on your `PATH`.
+
 ## Running tests
 
 The repository ships with unit tests that exercise the HTTP clients using `httptest` servers. Run them locally with:
@@ -160,7 +166,7 @@ task ci
 ## Contributing
 
 1. Fork the repository and create a feature branch.
-2. Install Go 1.27 or newer.
+2. Set up the [contributor prerequisites](#contributor-prerequisites).
 3. Run `task ci` before opening a pull request.
 4. Describe the context of your change clearly—especially any new Hawkeye endpoints or models.
 
