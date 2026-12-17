@@ -1,7 +1,11 @@
 # Hawkeye v2
 
-Import v2 alongside the existing v1 package. Claim search, claim detail and
-financial detail reads, `Claims.Create` and `Documents.Upload` are supported.
+Import v2 alongside the existing v1 package. Claim search, claim detail,
+financial and invoice list and detail reads, insurer browsing and search, `Claims.Create`,
+`Documents.Upload`, `Users.List` and log trail creation, listing and retrieval
+and entity operations are supported. See [Log trails](logtrails.md)
+for notification defaults, Admin hours, date-filter semantics and examples.
+See [Invoices](invoices.md) for invoice usage.
 Other v2 operations are not implemented yet.
 
 ```go
@@ -194,6 +198,134 @@ field names `vehvin` and `inscompaniesid`.
 `ClaimSummary` is distinct from `Claim`. It preserves nullable estimates through
 `*Money`, uses `*time.Time` for dates, and accepts historical VINs on responses.
 See `ExampleClaimsService_List` for a runnable, paginated usage example.
+
+## Claim financials
+
+```go
+payments, err := client.Financials.List(ctx, number, hawkeye.WithPageSize(50))
+if err != nil {
+    return err
+}
+for _, payment := range payments {
+    if payment.Amount != nil {
+        fmt.Println(payment.ID, payment.Amount.Cents(), payment.Outbound)
+    }
+}
+```
+
+`Financials.List` requires a valid `FileNumber` on both access routes and
+retains it across every page. It returns all `[]Financial` in server order,
+using the same model as `Financials.Get`. Admin responses can populate
+`BillingCode`, `User` and `Memo`. Nullable amounts stay nil; recorded zero
+stays a non-nil `*Money`. Neither `Outbound` nor `IndemnityPayment` changes
+the recorded amount's sign.
+
+`FinancialListOption` accepts `WithPageSize(1)` through `WithPageSize(50)`.
+Omit it for the server default. Invalid file numbers, nil options and invalid
+page sizes fail before HTTP. Empty lists return a non-nil empty slice.
+Cancellation, HTTP or decoding errors and repeated continuation tokens return
+nil results rather than partial payments. Repeated tokens match `ErrPagination`.
+See `ExampleFinancialsService_List` for a runnable, paginated example.
+
+## Users
+
+```go
+users, err := client.Users.List(ctx,
+    hawkeye.WithUserCustomerID(10004),
+    hawkeye.WithUserBranchID(hawkeye.CustomerID(10005)),
+    hawkeye.WithPageSize(50),
+)
+if err != nil {
+    return err
+}
+```
+
+`Users.List` collects all pages in server order on `/client/users` or
+`/admin/users`. Filters and opaque continuation tokens survive each page.
+Blocked users are excluded by default. Use `WithUserBlocked(true)` to include
+them, or `WithUserBlocked(false)` to exclude them explicitly.
+
+Both routes accept `WithUserCustomerID`. Only Customer access accepts
+`WithUserBranchID`, whose ID is a `CustomerID`. Admin clients reject branch
+filters locally. Customer scope is enforced by the server. Invalid IDs, nil
+options and page sizes outside 1 through 50 return `ErrInvalidInput` before HTTP.
+Options are sealed through `UserListOption`; claim filters and write options
+cannot be passed to this list. Repeated options use the last value.
+
+An empty result is a non-nil empty slice. Cancellation, HTTP and decoding errors,
+and repeated continuation tokens return nil rather than incomplete results.
+Repeated tokens match `ErrPagination`.
+
+Each `User.ID` is a `UserID` decoded from `userid`, not a customer or branch ID.
+Pass it directly to `WithUserID(user.ID)` on supported writes such as
+`Claims.Create` to send `X-Hawk-User-ID`. Listing does not set attribution on
+later requests; the caller chooses a user for each write, and the server checks
+permissions. Nullable names, role and email remain pointers. `User.Client`
+preserves the Admin-only customer name and is nil when absent or null.
+
+See `ExampleUsersService_List` for paginated Customer usage and
+`ExampleUsersService_List_attribution` for Admin lookup and write attribution.
+
+## Entities
+
+```go
+created, err := client.Entities.Create(ctx, hawkeye.EntityCreate{
+    FileNumber: 26110045,
+    Name:       "Synthetic Shop",
+    Category:   "body shop",
+}, hawkeye.WithUserID(42))
+if err != nil {
+    return err
+}
+entity, err := client.Entities.Get(ctx, created.ID)
+if err != nil {
+    return err
+}
+fmt.Println(entity.Name)
+
+entities, err := client.Entities.List(ctx,
+    hawkeye.WithEntityFileNumber(26110045),
+    hawkeye.WithEntityCategory("body shop"),
+    hawkeye.WithPageSize(50),
+)
+if err != nil {
+    return err
+}
+fmt.Println(len(entities))
+```
+
+`Entities.Create` requires a valid `FileNumber`, nonblank name and category.
+Optional contact, payee and tax ID fields use string pointers. Nil fields are
+omitted; a pointer to an empty string sends an explicit empty value.
+The typed acknowledgment is separate from the input and detail record.
+`WithUserID` is shared with claim creation and applies only to that write.
+Omitting it on the next call sends no attribution header. Invalid user IDs fail
+locally. Creates are never retried.
+
+Customer lists require `WithEntityFileNumber`. Admin lists may omit it to browse
+master records, and accept `WithEntityName` for the API's `q` search.
+Both routes accept `WithEntityCategory`. On a master search this matches entities
+with a claim link in that role. Customer clients reject name searches locally.
+Options are sealed to the operations that accept them.
+
+`Entities.Get(ctx, EntityID)` returns a master entity. Claim-linked list rows may
+also populate `FileNumber`, `Category` and `ContactName`; these are pointers
+because master records omit them. Contact fields also remain nil when absent or
+null. A customer can retrieve only entities linked to claims in its token scope.
+Missing or inaccessible records return `ErrNotFound`; forbidden records return
+`ErrForbidden`. No alternate route is tried.
+
+For an admin client, `admin.Entities.Claims(ctx, entity.ID,
+hawkeye.WithEntityCategory("Renter"), hawkeye.WithPageSize(50))` returns all
+`EntityClaim` links, with file number, nullable category and nullable contact name.
+Customer clients reject this operation before HTTP.
+
+Both list methods collect every page in server order, retaining filters and
+opaque tokens. Empty results are non-nil slices. Cancellation, failed pages,
+malformed responses and repeated tokens return nil, never partial results.
+Page sizes must be 1 through 50. Entity IDs must be positive; file numbers follow
+the same validation as claim operations. See `entities_example_test.go` for
+runnable create, list, detail and reverse lookup examples.
 
 ## Tests
 

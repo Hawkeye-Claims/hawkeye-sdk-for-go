@@ -70,12 +70,17 @@ func WithHTTPClient(client *http.Client) Option {
 
 // Client holds immutable connection settings. Services share those settings.
 type Client struct {
-	token      string
-	baseURL    string
-	httpClient *http.Client
-	Financials *FinancialsService
-	Claims     *ClaimsService
-	Documents  *DocumentsService
+	token              string
+	baseURL            string
+	httpClient         *http.Client
+	Users              *UsersService
+	Financials         *FinancialsService
+	Entities           *EntitiesService
+	Claims             *ClaimsService
+	InsuranceCompanies *InsuranceCompaniesService
+	Documents          *DocumentsService
+	LogTrails          *LogTrailsService
+	Invoices           *InvoicesService
 }
 
 func New(token string, options ...Option) (*Client, error) {
@@ -121,9 +126,14 @@ func New(token string, options ...Option) (*Client, error) {
 	if cfg.admin {
 		client.baseURL = baseURL + "/admin"
 	}
+	client.Users = &UsersService{client: client}
 	client.Financials = &FinancialsService{client: client}
+	client.Entities = &EntitiesService{client: client}
 	client.Claims = &ClaimsService{client: client}
+	client.InsuranceCompanies = &InsuranceCompaniesService{client: client}
 	client.Documents = &DocumentsService{client: client}
+	client.LogTrails = &LogTrailsService{client: client}
+	client.Invoices = &InvoicesService{client: client}
 	return client, nil
 }
 
