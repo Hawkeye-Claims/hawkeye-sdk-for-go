@@ -1,12 +1,12 @@
 # Hawkeye v2
 
-Import v2 alongside the existing v1 package. Claim search, claim detail,
-financial and invoice list and detail reads, insurer browsing and search, `Claims.Create`,
-`Documents.Upload`, `Users.List` and log trail creation, listing and retrieval
-and entity operations are supported. See [Log trails](logtrails.md)
-for notification defaults, Admin hours, date-filter semantics and examples.
-See [Invoices](invoices.md) for invoice usage.
-Other v2 operations are not implemented yet.
+Import v2 alongside the existing v1 package. All 39 documented Customer and Admin
+operations across eight resources are supported.
+Start with the [migration guide](../../../docs/v2-migration.md) for version
+differences and attributed writes. The [operation audit](../../../docs/v2-coverage.md)
+maps the OpenAPI contract to public HTTP tests.
+See [Log trails](logtrails.md) for notification defaults, Admin hours and date
+filters, and [Invoices](invoices.md) for invoice usage.
 
 ```go
 import (

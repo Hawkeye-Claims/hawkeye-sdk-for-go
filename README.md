@@ -1,5 +1,9 @@
 # Hawkeye SDK for Go
 
+For the opt-in v2 package, start with the [v2 usage guide](pkg/hawkeyesdk/v2/README.md)
+and [v1 to v2 migration guide](docs/v2-migration.md). Both versions can run in the
+same application. The examples below describe v1.
+
 A lightweight Go client for interacting with the Hawkeye Claims API. The SDK wraps the platform's REST endpoints with idiomatic Go types, request helpers, and ergonomic option builders so you can create claims, upload documents, and record log-trail entries from your own applications.
 
 ## Features
@@ -16,13 +20,13 @@ A lightweight Go client for interacting with the Hawkeye Claims API. The SDK wra
 Make sure you are using Go 1.27 or newer. Then add the module to your project:
 
 ```bash
-go get github.com/Hawkeye-Claims/hawkeyesdk@latest
+go get github.com/Hawkeye-Claims/hawkeye-sdk-for-go@latest
 ```
 
-The module path is `github.com/Hawkeye-Claims/hawkeyesdk`, so you can import it directly:
+The module path is `github.com/Hawkeye-Claims/hawkeye-sdk-for-go`:
 
 ```go
-import "github.com/Hawkeye-Claims/hawkeyesdk/pkg/hawkeyesdk"
+import "github.com/Hawkeye-Claims/hawkeye-sdk-for-go/pkg/hawkeyesdk"
 ```
 
 ## Quick start
@@ -34,7 +38,7 @@ import (
     "context"
     "log"
 
-    "github.com/Hawkeye-Claims/hawkeyesdk/pkg/hawkeyesdk"
+    "github.com/Hawkeye-Claims/hawkeye-sdk-for-go/pkg/hawkeyesdk"
 )
 
 func main() {
@@ -150,14 +154,14 @@ For serialization errors, network failures, or validation issues, the SDK return
 The repository ships with unit tests that exercise the HTTP clients using `httptest` servers. Run them locally with:
 
 ```bash
-go test ./...
+task ci
 ```
 
 ## Contributing
 
 1. Fork the repository and create a feature branch.
 2. Install Go 1.27 or newer.
-3. Run `go test ./...` before opening a pull request.
+3. Run `task ci` before opening a pull request.
 4. Describe the context of your change clearly—especially any new Hawkeye endpoints or models.
 
 Issues and pull requests are welcome!
