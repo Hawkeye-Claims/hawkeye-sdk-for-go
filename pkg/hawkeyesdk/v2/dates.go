@@ -18,14 +18,7 @@ func normalizeDates(fields map[string]json.RawMessage, names []string) error {
 		if err := json.Unmarshal(raw, &text); err != nil {
 			return fmt.Errorf("hawkeye: invalid %s: %w", name, err)
 		}
-		var parsed time.Time
-		var err error
-		for _, layout := range []string{time.RFC3339Nano, "2006-01-02T15:04:05.999999999", "2006-01-02 15:04:05.999999999", time.DateOnly} {
-			parsed, err = time.Parse(layout, text)
-			if err == nil {
-				break
-			}
-		}
+		parsed, err := parseTimestamp(text)
 		if err != nil {
 			return fmt.Errorf("hawkeye: invalid %s: %w", name, err)
 		}
@@ -35,4 +28,18 @@ func normalizeDates(fields map[string]json.RawMessage, names []string) error {
 		}
 	}
 	return nil
+}
+
+// parseTimestamp treats unzoned and date-only values as UTC, not time.Local.
+// Offset-bearing timestamps keep their recorded offset.
+func parseTimestamp(text string) (time.Time, error) {
+	var parsed time.Time
+	var err error
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02T15:04:05.999999999", "2006-01-02 15:04:05.999999999", time.DateOnly} {
+		parsed, err = time.Parse(layout, text)
+		if err == nil {
+			return parsed, nil
+		}
+	}
+	return time.Time{}, err
 }

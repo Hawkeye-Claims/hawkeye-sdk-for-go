@@ -18,9 +18,9 @@ var (
 )
 
 type Suggestion struct {
-	ID    int64  `json:"id"`
-	Name  string `json:"name"`
-	Match string `json:"match"`
+	ID    InsuranceCompanyID `json:"id"`
+	Name  string             `json:"name"`
+	Match string             `json:"match"`
 }
 
 // APIError preserves server diagnostics, including non-JSON HTTP failures.
