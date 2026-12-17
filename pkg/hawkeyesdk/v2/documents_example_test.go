@@ -42,7 +42,7 @@ func ExampleDocumentsService_List() {
 		panic(err)
 	}
 	documents, err := client.Documents.List(context.Background(), 26110045,
-		hawkeye.WithDocumentCategory("Police Report"),
+		hawkeye.WithDocumentCategory(hawkeye.DocTypePoliceReport),
 		hawkeye.WithDocumentDateFrom(time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)),
 		hawkeye.WithPageSize(1))
 	if err != nil {

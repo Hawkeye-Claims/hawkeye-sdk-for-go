@@ -15,7 +15,7 @@ type Document struct {
 	ID              DocumentID `json:"docfileid"`
 	FileNumber      FileNumber `json:"filenumber"`
 	Filename        string     `json:"filename"`
-	Category        *string    `json:"category"`
+	Category        *DocType   `json:"category"`
 	DateAdded       time.Time  `json:"dateadded"`
 	User            *string    `json:"user"`
 	Notes           *string    `json:"notes"`

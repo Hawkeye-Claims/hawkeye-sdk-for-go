@@ -46,7 +46,7 @@ func ExampleDocumentsService_Upload_admin() {
 		FileNumber: 26110045,
 		Filename:   "estimate.pdf",
 		URL:        "https://files.example.com/estimate.pdf",
-	}, hawkeye.WithDocumentCategory("Demand"),
+	}, hawkeye.WithDocumentCategory(hawkeye.DocTypeDemand),
 		hawkeye.WithUserID(42),
 		hawkeye.WithDocumentReferenceNumber("DEM-001"),
 		hawkeye.WithDocumentAmount(hawkeye.Money(425000)))

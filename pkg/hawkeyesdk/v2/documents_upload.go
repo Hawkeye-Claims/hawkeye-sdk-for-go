@@ -27,7 +27,7 @@ type DocumentUpload struct {
 
 type documentUploadOptions struct {
 	writeOptions    `json:"-"`
-	Category        string  `json:"category,omitempty"`
+	Category        DocType `json:"category,omitempty"`
 	Notes           string  `json:"notes,omitempty"`
 	VisibleToClient *bool   `json:"visibleToClient,omitempty"`
 	ReferenceNumber *string `json:"reference_number,omitempty"`
@@ -48,7 +48,8 @@ func (option documentUploadOption) applyDocumentUpload(options *documentUploadOp
 
 // WithDocumentCategory selects an upload category or filters Documents.List.
 // Omission preserves the upload default or lists all categories.
-func WithDocumentCategory(category string) documentCategoryOption {
+// Custom category names are accepted without a whitelist check.
+func WithDocumentCategory(category DocType) documentCategoryOption {
 	return documentCategoryOption{category: category}
 }
 
@@ -79,7 +80,7 @@ type DocumentUploadResult struct {
 	Filename        string     `json:"filename"`
 	MIMEType        string     `json:"mime_type"`
 	Size            int64      `json:"size"`
-	Category        string     `json:"category"`
+	Category        DocType    `json:"category"`
 	Status          string     `json:"status"`
 	Message         string     `json:"message"`
 	Error           int        `json:"error"`

@@ -38,8 +38,8 @@ type Claim struct {
 	DateReceived       *time.Time         `json:"datereceived"`
 	DateFileClosed     *time.Time         `json:"datefileclosed"`
 	ClaimDuration      *int               `json:"claimduration"`
-	InsClaimStatus     *string            `json:"insclaimstatus"`
-	Status             *string            `json:"status"`
+	InsClaimStatus     *InsClaimStatus    `json:"insclaimstatus"`
+	Status             *ClaimStatus       `json:"status"`
 	SubmittedBy        *string            `json:"submittedby"`
 	VehYear            *int               `json:"vehyear"`
 	VehMake            *string            `json:"vehmake"`
@@ -237,11 +237,11 @@ type Claim struct {
 	BodyFunctionsOrStructuresAffected       *string    `json:"bodyfunctionsorstructuresaffected"`
 
 	SalesRepName            *string      `json:"salesrepname"`
-	ClaimType               *string      `json:"claimtype"`
+	ClaimType               *ClaimType   `json:"claimtype"`
 	IsTPA                   *bool        `json:"istpa"`
 	RecordDate              *time.Time   `json:"recorddate"`
 	Locked                  *bool        `json:"locked"`
-	VehType                 *string      `json:"vehtype"`
+	VehType                 *VehicleType `json:"vehtype"`
 	HCAdjID                 *AdjusterID  `json:"hc_adjid"`
 	TeamLeaderAdjID         *AdjusterID  `json:"teamleader_adjid"`
 	HCAssistantAdjuster     *string      `json:"hcassistantadjuster"`
