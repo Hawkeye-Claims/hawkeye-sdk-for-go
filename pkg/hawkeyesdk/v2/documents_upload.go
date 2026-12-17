@@ -46,10 +46,10 @@ func (option documentUploadOption) applyDocumentUpload(options *documentUploadOp
 	return option(options)
 }
 
-// WithDocumentCategory selects a category name returned by category lookup.
-// Omission preserves the API's Uncategorized API Document default.
-func WithDocumentCategory(category string) DocumentUploadOption {
-	return documentUploadOption(func(o *documentUploadOptions) error { o.Category = category; return nil })
+// WithDocumentCategory selects an upload category or filters Documents.List.
+// Omission preserves the upload default or lists all categories.
+func WithDocumentCategory(category string) documentCategoryOption {
+	return documentCategoryOption{category: category}
 }
 
 func WithDocumentNotes(notes string) DocumentUploadOption {
