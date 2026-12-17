@@ -100,13 +100,20 @@ func TestConcurrentClientsKeepConfigurationSeparate(t *testing.T) {
 		if admin {
 			prefix = "/api/v2/admin"
 		}
+		var calls atomic.Int32
 		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			calls.Add(1)
 			if r.URL.Path != prefix+"/financials/1" || r.Header.Get("Authorization") != "Bearer "+token {
 				t.Errorf("configuration leaked: %s %v", r.URL, r.Header)
 			}
 			fmt.Fprint(w, `{"financialid":1,"amount":0}`)
 		}))
 		t.Cleanup(server.Close)
+		t.Cleanup(func() {
+			if got := calls.Load(); got != 10 {
+				t.Errorf("admin=%t requests=%d, want 10", admin, got)
+			}
+		})
 		client, err := hawkeye.New(token, hawkeye.WithBaseURL(server.URL+"/api/v2"),
 			hawkeye.WithHTTPClient(server.Client()), hawkeye.WithAdminAccess(admin))
 		if err != nil {
