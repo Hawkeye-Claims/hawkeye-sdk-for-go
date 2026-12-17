@@ -2,6 +2,7 @@
 package hawkeye
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -74,6 +75,7 @@ type Client struct {
 	httpClient *http.Client
 	Financials *FinancialsService
 	Claims     *ClaimsService
+	Documents  *DocumentsService
 }
 
 func New(token string, options ...Option) (*Client, error) {
@@ -121,6 +123,7 @@ func New(token string, options ...Option) (*Client, error) {
 	}
 	client.Financials = &FinancialsService{client: client}
 	client.Claims = &ClaimsService{client: client}
+	client.Documents = &DocumentsService{client: client}
 	return client, nil
 }
 
@@ -129,9 +132,43 @@ func (c *Client) get(ctx context.Context, path string, result any) error {
 	if err != nil {
 		return err
 	}
+	return c.do(req, result)
+}
+
+// post sends a write once. It never retries a failed or ambiguous submission.
+func (c *Client) post(ctx context.Context, path string, body, result any, userID *UserID) error {
+	if userID != nil && *userID <= 0 {
+		return fmt.Errorf("%w: user ID must be positive", ErrInvalidInput)
+	}
+	data, err := json.Marshal(body)
+	if err != nil {
+		return fmt.Errorf("hawkeye: encode request: %w", err)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+path, bytes.NewReader(data))
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	if userID != nil {
+		req.Header.Set("X-Hawk-User-ID", fmt.Sprint(*userID))
+	}
+	return c.do(req, result)
+}
+
+func (c *Client) do(req *http.Request, result any) error {
 	req.Header.Set("Authorization", "Bearer "+c.token)
 	req.Header.Set("Accept", "application/json")
-	resp, err := c.httpClient.Do(req)
+	httpClient := c.httpClient
+	if req.Method != http.MethodGet && req.Method != http.MethodHead {
+		// A redirect can replay a write. Keep this policy local to the request
+		// so reads retain the configured redirect behavior.
+		writeClient := *httpClient
+		writeClient.CheckRedirect = func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		}
+		httpClient = &writeClient
+	}
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return err
 	}
@@ -142,6 +179,9 @@ func (c *Client) get(ctx context.Context, path string, result any) error {
 		_ = json.NewDecoder(resp.Body).Decode(apiErr)
 		apiErr.StatusCode = resp.StatusCode
 		return apiErr
+	}
+	if result == nil {
+		return nil
 	}
 	if err := json.NewDecoder(resp.Body).Decode(result); err != nil {
 		return fmt.Errorf("hawkeye: decode response: %w", err)

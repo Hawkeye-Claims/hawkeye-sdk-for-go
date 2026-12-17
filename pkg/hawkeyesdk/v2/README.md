@@ -1,7 +1,8 @@
 # Hawkeye v2
 
-Import v2 alongside the existing v1 package. Claim and financial detail reads
-are supported. Other v2 operations are not implemented yet.
+Import v2 alongside the existing v1 package. Claim search, claim detail and
+financial detail reads, `Claims.Create` and `Documents.Upload` are supported.
+Other v2 operations are not implemented yet.
 
 ```go
 import (
@@ -55,6 +56,10 @@ for cancellation and deadlines.
 and `ErrInvalidInput`. `errors.As` exposes status, API code, message, hint and
 suggestions through `*APIError`. Transport and cancellation errors remain wrapped
 by the HTTP client and support their normal error matching.
+
+Writes do not follow redirects, including 307 and 308 responses that could replay
+the submission. Redirect responses return an `*APIError` with the original status
+and any API diagnostics. Reads retain the configured HTTP client's redirect behavior.
 
 ## Amounts and dates
 
@@ -142,6 +147,53 @@ reserves use `*Money`. `PercentCeded`, `DamageModifier` and `LaborHours` use
 `SettlementCalcPDSupd` remains a nullable string as specified by the admin schema.
 `ReferToUnderwriters` is text, and `LocationID` is string-backed to retain
 location codes such as `"NY"`, consistent with the existing API models.
+
+## Claim search
+
+```go
+claims, err := client.Claims.List(ctx,
+    hawkeye.WithClaimCustomerID(10004),
+    hawkeye.WithClaimInsurerID(236),
+    hawkeye.WithClaimPolicyNumber("POL-123"),
+    hawkeye.WithPageSize(50),
+)
+if err != nil {
+    return err
+}
+for _, claim := range claims {
+    fmt.Println(claim.FileNumber)
+}
+```
+
+`Claims.List` returns all matching `[]ClaimSummary` in server order, not just
+the first page. It retains filters and opaque continuation tokens. Omit
+`WithPageSize` for the server default, or request 1 through 50 records per page.
+An empty search succeeds with an empty, non-nil slice. Cancellation, HTTP or
+decoding errors and repeated tokens return nil results, never a partial list.
+Use `errors.Is(err, hawkeye.ErrPagination)` to identify repeated tokens.
+
+Both routes default to open claims. `WithClaimInactive(true)` includes closed
+claims. On an admin client, `WithClaimTestFiles(true)` includes test files
+independently of closed claims. Customer clients reject test file selection
+before HTTP, including an explicit false value.
+
+Options are restricted to this operation through `ClaimListOption`.
+Use `WithClaimBranchID` with a `CustomerID` for corporate branches.
+Other filters are `WithClaimInsurerName`, `WithClaimInsuredName`,
+`WithClaimClaimantName`, `WithClaimVIN`, `WithClaimFileNumber` and
+`WithClaimClientReference`. Insurer ID and exact name are alternative selectors;
+the last selector wins. Repeated options otherwise use the last value too.
+Invalid IDs, file numbers, VINs, empty text filters and page sizes fail locally.
+
+`WithClaimLossDateRange(from, to)` filters loss dates inclusively. Supply
+`time.Time` values; the SDK sends each local calendar date as `YYYY-MM-DD`,
+ignoring the time of day. Zero dates and reversed ranges fail before HTTP.
+The list sends `vin` and `insurancecompaniesid` filters, not the detail/create
+field names `vehvin` and `inscompaniesid`.
+
+`ClaimSummary` is distinct from `Claim`. It preserves nullable estimates through
+`*Money`, uses `*time.Time` for dates, and accepts historical VINs on responses.
+See `ExampleClaimsService_List` for a runnable, paginated usage example.
 
 ## Tests
 
