@@ -148,7 +148,8 @@ models emits RFC3339 timestamps; these models are not create request bodies.
 Monetary amounts such as `DailyRent`, `EstimateAmount`, settlement values and
 reserves use `*Money`. `PercentCeded`, `DamageModifier` and `LaborHours` use
 `*float64` because percentages, modifiers and hours are not currency.
-`SettlementCalcPDSupd` remains a nullable string as specified by the admin schema.
+`SettlementCalcPDSupd` uses `*Money` because Hawk returns a numeric amount
+when the field is populated, despite the admin schema listing it as text.
 `ReferToUnderwriters` is text, and `LocationID` is string-backed to retain
 location codes such as `"NY"`, consistent with the existing API models.
 

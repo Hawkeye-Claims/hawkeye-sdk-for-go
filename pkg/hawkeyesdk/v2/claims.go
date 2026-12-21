@@ -253,7 +253,7 @@ type Claim struct {
 	DateRptDue              *time.Time   `json:"daterptdue"`
 	NextStatusDue           *time.Time   `json:"nextstatusdue"`
 	AssistAdjusterDiaryDate *time.Time   `json:"assistadjusterdiarydate"`
-	SettlementCalcPDSupd    *string      `json:"settlementcalcpdsupd"`
+	SettlementCalcPDSupd    *Money       `json:"settlementcalcpdsupd"`
 }
 
 // UnmarshalJSON accepts date-only, unzoned and offset-bearing timestamps.
