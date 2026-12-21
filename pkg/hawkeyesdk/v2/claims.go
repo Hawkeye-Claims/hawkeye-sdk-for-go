@@ -268,7 +268,7 @@ func (c *Claim) UnmarshalJSON(data []byte) error {
 	if err := normalizeDates(fields, claimDateFields); err != nil {
 		return err
 	}
-	if err := normalizeMasterClaimNumber(fields); err != nil {
+	if err := normalizeClaimNumbers(fields); err != nil {
 		return err
 	}
 	normalized, err := json.Marshal(fields)
@@ -280,6 +280,18 @@ func (c *Claim) UnmarshalJSON(data []byte) error {
 	}
 	*c = Claim(decoded)
 	return nil
+}
+
+func normalizeClaimNumbers(fields map[string]json.RawMessage) error {
+	// Hawk also sends incident numbers as integers. Quote the original
+	// digits so identifiers never pass through floating point.
+	if raw := fields["incident_number"]; len(raw) > 0 && raw[0] != '"' && string(raw) != "null" {
+		if _, err := strconv.ParseInt(string(raw), 10, 64); err != nil {
+			return fmt.Errorf("hawkeye: invalid incident_number: expected an integer or string")
+		}
+		fields["incident_number"] = json.RawMessage(strconv.Quote(string(raw)))
+	}
+	return normalizeMasterClaimNumber(fields)
 }
 
 // normalizeMasterClaimNumber accepts integer and legacy string representations.

@@ -17,6 +17,29 @@ import (
 	hawkeye "github.com/Hawkeye-Claims/hawkeye-sdk-for-go/pkg/hawkeyesdk/v2"
 )
 
+func TestClaimIncidentNumber(t *testing.T) {
+	for _, tc := range []struct {
+		input string
+		want  *string
+	}{
+		{`{"incident_number":9007199254740993}`, new("9007199254740993")},
+		{`{"incident_number":"00123"}`, new("00123")},
+		{`{"incident_number":null}`, nil},
+		{`{}`, nil},
+	} {
+		var summary hawkeye.ClaimSummary
+		var claim hawkeye.Claim
+		for _, dst := range []any{&summary, &claim} {
+			if err := json.Unmarshal([]byte(tc.input), dst); err != nil {
+				t.Errorf("%T: %v", dst, err)
+			}
+		}
+		if !reflect.DeepEqual(summary.IncidentNumber, tc.want) || !reflect.DeepEqual(claim.IncidentNumber, tc.want) {
+			t.Errorf("incident number changed for %s", tc.input)
+		}
+	}
+}
+
 func claimFixture(t *testing.T, admin bool) map[string]json.RawMessage {
 	t.Helper()
 	fields := make(map[string]json.RawMessage)

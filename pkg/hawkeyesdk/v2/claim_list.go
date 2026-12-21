@@ -53,7 +53,7 @@ func (c *ClaimSummary) UnmarshalJSON(data []byte) error {
 	if err := normalizeDates(fields, []string{"datereceived", "dateofloss", "datefileclosed", "recorddate"}); err != nil {
 		return err
 	}
-	if err := normalizeMasterClaimNumber(fields); err != nil {
+	if err := normalizeClaimNumbers(fields); err != nil {
 		return err
 	}
 	normalized, err := json.Marshal(fields)
