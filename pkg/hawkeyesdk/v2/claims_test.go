@@ -181,7 +181,7 @@ func TestClaimPreviouslyNullAndSchemaOnlyFields(t *testing.T) {
 		periodofcovernarrative pcscode peerreviewby dateclaimamountagreedwith
 		causeoflosscode1 causeoflosscode2 firereportnumber firereportingagency
 		litigationstatus plan patientname treatmenttype countryoftreatment
-		bodyfunctionsorstructuresaffected settlementcalcpdsupd incident_number
+		bodyfunctionsorstructuresaffected incident_number
 		renterphone renteremail refertounderwriters`) {
 		// Values are synthetic, not private customer data.
 		fields[key] = json.RawMessage(`"synthetic"`)
@@ -195,7 +195,7 @@ func TestClaimPreviouslyNullAndSchemaOnlyFields(t *testing.T) {
 		}
 	}
 	for _, key := range strings.Fields(`
-		salvagequote bodilyinjury settlement_salvage settlement_other supplement2
+		salvagequote bodilyinjury settlement_salvage settlement_other supplement2 settlementcalcpdsupd
 		demandoffer demand_admin_fee demand_appraisal_fee exgratispayment excesspayment
 		subro_estimateamount subro_acv subro_continuedrentalamt subro_dv_amt
 		subro_towing subro_storage subro_salvagequote subro_bodilyinjury
@@ -217,6 +217,9 @@ func TestClaimPreviouslyNullAndSchemaOnlyFields(t *testing.T) {
 		t.Fatal(err)
 	}
 	assertClaimFields(t, claim, fields)
+	if claim.SettlementCalcPDSupd == nil || *claim.SettlementCalcPDSupd != hawkeye.Money(1234) {
+		t.Fatalf("settlementcalcpdsupd: got %v, want 1234 cents", claim.SettlementCalcPDSupd)
+	}
 	if claim.PercentCeded == nil || *claim.PercentCeded != 12.5 || claim.RenterPhone == nil || claim.RenterEmail == nil {
 		t.Fatalf("schema-only fields or rate lost: %+v", claim)
 	}
