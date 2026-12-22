@@ -2,7 +2,6 @@ package hawkeye_test
 
 import (
 	"encoding/json"
-	"strings"
 	"testing"
 	"time"
 
@@ -14,11 +13,12 @@ func TestMasterClaimNumberRepresentations(t *testing.T) {
 		value string
 		want  hawkeye.FileNumber
 		null  bool
-		bad   bool
 	}{
 		{value: "", null: true},
 		{value: "null", null: true},
 		{value: `""`, null: true},
+		{value: `"  "`, null: true},
+		{value: `" 26110045 "`, want: 26110045},
 		{value: "26110045", want: 26110045},
 		{value: `"26110045"`, want: 26110045},
 		{value: `"026110045"`, want: 26110045},
@@ -26,35 +26,30 @@ func TestMasterClaimNumberRepresentations(t *testing.T) {
 		{value: `"0"`},
 		{value: "9223372036854775807", want: 9223372036854775807},
 		{value: `"9223372036854775807"`, want: 9223372036854775807},
-		{value: "9223372036854775808", bad: true},
-		{value: `"9223372036854775808"`, bad: true},
-		{value: `"null"`, bad: true},
-		{value: `"invalid"`, bad: true},
-		{value: "1.5", bad: true},
-		{value: `"1.5"`, bad: true},
-		{value: "true", bad: true},
+		{value: "9223372036854775808", null: true},
+		{value: `"9223372036854775808"`, null: true},
+		{value: `"null"`, null: true},
+		{value: `"invalid"`, null: true},
+		{value: "1.5", null: true},
+		{value: `"1.5"`, null: true},
+		{value: "true", null: true},
 	} {
 		t.Run(tc.value, func(t *testing.T) {
-			body := `{}`
+			body := `{"id":42,"filenumber":26110046,"customerid":10004`
 			if tc.value != "" {
-				body = `{"masterclaimnumber":` + tc.value + `}`
+				body += `,"masterclaimnumber":` + tc.value
 			}
+			body += `}`
 			var claim hawkeye.Claim
 			var summary hawkeye.ClaimSummary
 			claimErr := json.Unmarshal([]byte(body), &claim)
 			summaryErr := json.Unmarshal([]byte(body), &summary)
-			if tc.bad {
-				if claimErr == nil || summaryErr == nil {
-					t.Fatalf("invalid value accepted: detail=%v summary=%v", claimErr, summaryErr)
-				}
-				if claimErr.Error() != summaryErr.Error() ||
-					!strings.Contains(claimErr.Error(), "invalid master file number") {
-					t.Fatalf("inconsistent errors: detail=%v summary=%v", claimErr, summaryErr)
-				}
-				return
-			}
 			if claimErr != nil || summaryErr != nil {
 				t.Fatalf("detail=%v summary=%v", claimErr, summaryErr)
+			}
+			if claim.ID != 42 || claim.FileNumber != 26110046 || claim.CustomerID != 10004 ||
+				summary.ID != 42 || summary.FileNumber != 26110046 || summary.CustomerID != 10004 {
+				t.Fatal("master reference changed the claim identity or customer")
 			}
 			for _, number := range []*hawkeye.FileNumber{claim.MasterClaimNumber, summary.MasterClaimNumber} {
 				if tc.null {
