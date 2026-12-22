@@ -114,8 +114,10 @@ most detail fields unset. Unknown response fields are ignored.
 
 `ClaimID` is the internal record identifier. `FileNumber` is the public reference
 used in URLs and financial records. `MasterClaimNumber` is also a `*FileNumber`;
-the API's string representation is decoded to the numeric domain type. Empty
-master references decode as nil. `ClientClaimNo` and `ClaimNumber` retain the
+both integer and quoted integer references are accepted. Missing, blank or
+unparseable master references decode as nil in detail and list responses.
+This tolerance applies only to the optional link. The claim's own `FileNumber`
+and `ClaimID` still decode independently. `ClientClaimNo` and `ClaimNumber` retain the
 customer reference and insurer claim number as separate strings.
 
 `ParseFileNumber`, `NewFileNumber`, `Validate`, `String` and `Int64` support

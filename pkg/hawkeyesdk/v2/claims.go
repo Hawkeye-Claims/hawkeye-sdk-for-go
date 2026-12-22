@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -291,32 +292,30 @@ func normalizeClaimNumbers(fields map[string]json.RawMessage) error {
 		}
 		fields["incident_number"] = json.RawMessage(strconv.Quote(string(raw)))
 	}
-	return normalizeMasterClaimNumber(fields)
+	normalizeMasterClaimNumber(fields)
+	return nil
 }
 
-// normalizeMasterClaimNumber accepts integer and legacy string representations.
-// An empty string means no master claim, just like null or an absent field.
-func normalizeMasterClaimNumber(fields map[string]json.RawMessage) error {
-	raw, ok := fields["masterclaimnumber"]
-	if !ok || string(raw) == "null" {
-		return nil
+// An unusable optional link must not discard the claim or its list page.
+func normalizeMasterClaimNumber(fields map[string]json.RawMessage) {
+	const key = "masterclaimnumber"
+	raw := fields[key]
+	if len(raw) == 0 || string(raw) == "null" {
+		return
 	}
 	text := string(raw)
-	if len(raw) > 0 && raw[0] == '"' {
+	if raw[0] == '"' {
 		if err := json.Unmarshal(raw, &text); err != nil {
-			return fmt.Errorf("hawkeye: invalid master file number: %w", err)
-		}
-		if text == "" {
-			fields["masterclaimnumber"] = json.RawMessage("null")
-			return nil
+			delete(fields, key)
+			return
 		}
 	}
-	number, err := strconv.ParseInt(text, 10, 64)
+	number, err := strconv.ParseInt(strings.TrimSpace(text), 10, 64)
 	if err != nil {
-		return fmt.Errorf("hawkeye: invalid master file number: %w", err)
+		delete(fields, key)
+		return
 	}
-	fields["masterclaimnumber"] = json.RawMessage(strconv.FormatInt(number, 10))
-	return nil
+	fields[key] = json.RawMessage(strconv.FormatInt(number, 10))
 }
 
 var claimDateFields = []string{
