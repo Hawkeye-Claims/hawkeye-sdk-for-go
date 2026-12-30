@@ -38,9 +38,18 @@ entries, err := client.LogTrails.List(ctx, 26110045,
 )
 ```
 
-`List` collects every page in server order and retains all filters across opaque
+By default, `List` collects every page in server order and retains all filters across opaque
 continuation tokens. Page size is 1 through 50. Cancellation, a later-page error
 or a repeated token returns an error and no partial list.
+
+`WithLogTrailPageLimit(n)` stops after at most `n` pages. The limit must be
+positive. To request only the most recently added Admin entry, use:
+
+```go
+entries, err := client.LogTrails.List(ctx, 26110045,
+    hawkeye.WithPageSize(1), hawkeye.WithLogTrailPageLimit(1),
+)
+```
 
 The user filter matches a case-insensitive substring of the creator's name.
 Date bounds are inclusive calendar dates. A zero bound leaves that side open;
