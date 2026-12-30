@@ -171,6 +171,33 @@ func TestLogTrailsGetAndList(t *testing.T) {
 	}
 }
 
+func TestLogTrailPageLimit(t *testing.T) {
+	for _, limit := range []int{1, 2} {
+		t.Run(fmt.Sprint(limit), func(t *testing.T) {
+			calls := 0
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				calls++
+				if calls > limit || r.URL.Query().Get("page_size") != "1" {
+					t.Errorf("unexpected request %d: %s", calls, r.URL)
+					w.WriteHeader(http.StatusBadRequest)
+					return
+				}
+				fmt.Fprintf(w, `{"logtrail":[{"logtrailid":%d}],"next_page_token":"page%d"}`, calls, calls+1)
+			}))
+			defer server.Close()
+			client, err := hawkeye.New("token", hawkeye.WithBaseURL(server.URL), hawkeye.WithAdminAccess(true))
+			if err != nil {
+				t.Fatal(err)
+			}
+			entries, err := client.LogTrails.List(context.Background(), 26110045,
+				hawkeye.WithPageSize(1), hawkeye.WithLogTrailPageLimit(limit))
+			if err != nil || len(entries) != limit || calls != limit {
+				t.Fatalf("calls = %d, entries = %d, error = %v", calls, len(entries), err)
+			}
+		})
+	}
+}
+
 func TestLogTrailsInvalidInputIsLocal(t *testing.T) {
 	for _, admin := range []bool{false, true} {
 		t.Run(fmt.Sprint("admin=", admin), func(t *testing.T) {
@@ -225,6 +252,7 @@ func TestLogTrailsInvalidInputIsLocal(t *testing.T) {
 			from := time.Date(2020, 1, 2, 0, 0, 0, 0, time.UTC)
 			for _, option := range []hawkeye.LogTrailListOption{
 				nil, hawkeye.WithPageSize(0), hawkeye.WithPageSize(51), hawkeye.WithLogTrailUser(" "),
+				hawkeye.WithLogTrailPageLimit(0), hawkeye.WithLogTrailPageLimit(-1),
 				hawkeye.WithLogTrailDateRange(time.Time{}, time.Time{}),
 				hawkeye.WithLogTrailDateRange(from, from.AddDate(0, 0, -1)),
 				hawkeye.WithLogTrailDateRange(time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC), time.Time{}),

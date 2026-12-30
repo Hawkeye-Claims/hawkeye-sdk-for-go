@@ -8,7 +8,10 @@ import (
 	"time"
 )
 
-type logTrailListOptions struct{ query url.Values }
+type logTrailListOptions struct {
+	query    url.Values
+	maxPages int
+}
 
 type LogTrailListOption interface {
 	applyLogTrailList(*logTrailListOptions) error
@@ -22,6 +25,18 @@ func (option logTrailListOption) applyLogTrailList(options *logTrailListOptions)
 
 func (option pageSizeOption) applyLogTrailList(options *logTrailListOptions) error {
 	return option.apply(options.query)
+}
+
+// WithLogTrailPageLimit stops List after at most n pages. Omit it to read all
+// pages. Combine with WithPageSize(1) and a limit of 1 for the first entry.
+func WithLogTrailPageLimit(n int) LogTrailListOption {
+	return logTrailListOption(func(options *logTrailListOptions) error {
+		if n < 1 {
+			return fmt.Errorf("%w: log trail page limit must be positive", ErrInvalidInput)
+		}
+		options.maxPages = n
+		return nil
+	})
 }
 
 // WithLogTrailUser filters by creator name, using a case-insensitive substring.
@@ -59,7 +74,8 @@ func WithLogTrailDateRange(from, to time.Time) LogTrailListOption {
 	})
 }
 
-// List collects all entries in server order. Any error discards partial data.
+// List collects entries in server order up to the optional page limit.
+// Any error discards partial data.
 func (s *LogTrailsService) List(ctx context.Context, number FileNumber, options ...LogTrailListOption) ([]LogTrail, error) {
 	if err := number.Validate(); err != nil {
 		return nil, err
@@ -73,6 +89,7 @@ func (s *LogTrailsService) List(ctx context.Context, number FileNumber, options 
 			return nil, err
 		}
 	}
+	pages := 0
 	return collectPages(ctx, opts.query, func(query url.Values) ([]LogTrail, string, error) {
 		var page struct {
 			Entries []LogTrail `json:"logtrail"`
@@ -84,6 +101,10 @@ func (s *LogTrailsService) List(ctx context.Context, number FileNumber, options 
 		}
 		if err := s.client.get(ctx, path, &page); err != nil {
 			return nil, "", err
+		}
+		pages++
+		if pages == opts.maxPages {
+			return page.Entries, "", nil
 		}
 		return page.Entries, page.Next, nil
 	})
